@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einsatzplaner</title>
+<style>
+:root{--bg:#eef0f2;--card:#fff;--ink:#1d2733;--mute:#66717e;--line:#d5dae0;--acc:#f2b705;--acc-ink:#1d2733;--warn:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bahnschrift","Segoe UI",system-ui,sans-serif}
+header{background:var(--ink);color:#fff;border-bottom:6px solid var(--acc)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:14px}
+h1{font-size:1.4rem;margin:0;letter-spacing:.2px}
+h2{font-size:1.1rem;margin:0 0 12px}
+nav{display:flex;gap:6px}
+nav button{background:transparent;color:#fff;border:1px solid #ffffff55;padding:8px 16px;border-radius:6px;font:inherit;cursor:pointer}
+nav button[aria-selected=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+main{padding:20px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff;color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button.b{background:var(--ink);color:#fff;border:0;border-radius:6px;padding:9px 16px;font:inherit;cursor:pointer}
+button.b.p{background:var(--acc);color:var(--acc-ink);font-weight:600}
+button.b.s{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.x{background:none;border:0;color:var(--warn);cursor:pointer;font:inherit;padding:2px 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:4px 12px;background:#fff;cursor:pointer;font-size:.95rem;margin:0;color:var(--ink)}
+.chip input{width:auto;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row>*{flex:1 1 160px}
+.row>button{flex:0 0 auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:500;font-size:.85rem}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.day td{background:#f6f7f8;font-weight:600}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.warn{color:var(--warn);font-size:.85rem}
+.mute{color:var(--mute)}
+.empty{color:var(--mute);padding:8px 0}
+.big{font-size:1.6rem;font-weight:700}
+footer{color:var(--mute);font-size:.85rem}
+a.b{display:inline-block;text-decoration:none;border-radius:6px;padding:9px 16px;text-align:center;background:var(--ink);color:#fff}
+a.b.p{background:var(--acc);color:var(--acc-ink);font-weight:600}
+a.b.s{background:transparent;color:var(--ink);border:1px solid var(--line)}
+textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;margin-bottom:8px}
+.hc{border-top:1px solid var(--line);padding:12px 0}
+.helper nav,.helper #bill,.helper footer{display:none!important}
+@media print{header,nav,.noprint,#plan,footer{display:none!important}body{background:#fff}.card{border:0;padding:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Einsatzplaner</h1>
+  <nav role="tablist">
+    <button role="tab" id="t-plan" aria-selected="true">Planen</button>
+    <button role="tab" id="t-bill" aria-selected="false">Abrechnung</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section id="plan">
+  <div class="card">
+    <h2>Neuer Einsatz</h2>
+    <div class="grid">
+      <div><label for="f-event">Veranstaltung</label><input id="f-event" placeholder="z. B. Stadtfest Aufbau"></div>
+      <div><label for="f-type">Art</label>
+        <select id="f-type"><option>Aufbau</option><option>Abbau</option><option>Durchführung</option><option>Sonstiges</option></select></div>
+      <div><label for="f-date">Datum</label><input id="f-date" type="date"></div>
+      <div><label for="f-start">Beginn</label><input id="f-start" type="time" value="08:00"></div>
+      <div><label for="f-end">Ende</label><input id="f-end" type="time" value="16:00"></div>
+      <div><label for="f-pause">Pause (Min.)</label><input id="f-pause" type="number" min="0" step="5" value="30"></div>
+    </div>
+    <p><label>Personen (Mehrfachauswahl)</label></p>
+    <div class="chips" id="f-people"></div>
+    <p class="warn" id="f-msg" role="alert"></p>
+    <button class="b p" id="f-add">Einsatz eintragen</button>
+    <button class="b s" id="f-open">Als offenen Einsatz für Helfer anlegen</button>
+  </div>
+
+  <div class="card">
+    <h2>Offene Einsätze für Helfer</h2>
+    <p class="mute" style="font-size:.9rem">Trage oben Veranstaltung, Art, Datum, Beginn und Ende ein und lege den Einsatz als offenen Einsatz an. Danach erzeugst du einen Link, den du an Helfer schickst.</p>
+    <div id="s-list"></div>
+    <p><button class="b p" id="s-link">Helfer-Link erzeugen</button></p>
+    <div id="s-url-wrap" hidden><label for="s-url">Link für Helfer</label>
+      <div class="row"><input id="s-url" readonly><button class="b s" id="s-copy">Kopieren</button></div></div>
+    <p class="warn" id="s-linkmsg"></p>
+    <h2 style="margin-top:20px">Rückmeldung eines Helfers einfügen</h2>
+    <textarea id="s-paste" rows="3" placeholder="Nachricht des Helfers hier einfügen"></textarea>
+    <button class="b" id="s-imp">Übernehmen</button> <span id="s-impmsg" class="mute"></span>
+  </div>
+
+  <div class="card">
+    <h2>Personen &amp; Stundensatz</h2>
+    <div class="row">
+      <div><label for="p-name">Neue Person</label><input id="p-name" placeholder="Name"></div>
+      <button class="b" id="p-add">Person hinzufügen</button>
+      <div><label for="rate">Stundensatz (€)</label><input id="rate" type="number" min="0" step="0.5"></div>
+    </div>
+    <p class="mute" style="font-size:.85rem">Der Satz wird beim Eintragen im Einsatz gespeichert. Spätere Änderungen betreffen nur neue Einsätze.</p>
+    <div class="chips" id="p-list"></div>
+  </div>
+
+  <div class="card">
+    <h2>Einsätze</h2>
+    <div class="scroll" id="jobs"></div>
+  </div>
+</section>
+
+<section id="bill" hidden>
+  <div class="card noprint">
+    <div class="row">
+      <div><label for="b-month">Monat</label><input id="b-month" type="month"></div>
+      <div><label for="b-person">Person</label><select id="b-person"></select></div>
+      <button class="b s" id="b-csv">CSV exportieren</button>
+      <button class="b p" id="b-print">Drucken / PDF</button>
+    </div>
+  </div>
+  <div class="card" id="b-out"></div>
+</section>
+
+<section id="helper" hidden>
+  <div class="card">
+    <h2>Wann kannst du helfen?</h2>
+    <div id="h-form">
+      <p>Kreuze die Einsätze an, bei denen du helfen kannst. Wenn du nur zu einem Teil der Zeit kannst, passe die Uhrzeiten an.</p>
+      <div><label for="h-name">Dein Name</label><input id="h-name"></div>
+      <div id="h-list"></div>
+      <p class="warn" id="h-msg" role="alert"></p>
+      <button class="b p" id="h-send">Meine Verfügbarkeit senden</button>
+    </div>
+    <div id="h-result" hidden>
+      <p><strong>Fast fertig:</strong> Schicke diese Nachricht an den Organisator. Erst dann kommt deine Rückmeldung bei ihm an.</p>
+      <textarea id="h-code" rows="4" readonly></textarea>
+      <div class="row"><a class="b p" id="h-wa" target="_blank" rel="noopener">Per WhatsApp senden</a><a class="b s" id="h-mail">Per E-Mail senden</a><button class="b s" id="h-copy">Kopieren</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap noprint">
+  <p>Daten liegen nur in diesem Browser. Sicherung:
+    <button class="b s" id="d-exp">Daten sichern</button>
+    <button class="b s" id="d-imp">Daten laden</button>
+    <input type="file" id="d-file" accept=".json" hidden></p>
+</footer>
+
+<script>
+const $=s=>document.querySelector(s), KEY='einsatzplaner-v1';
+const EUR=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+const H=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=S||{rate:25,people:[],jobs:[]};S.shifts=S.shifts||[];S.avail=S.avail||[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Speichern im Browser nicht möglich. Bitte Daten sichern.')}};
+const mins=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+const span=j=>{const s=mins(j.start);let e=mins(j.end);if(e<=s)e+=1440;return[s,e]};
+const hours=j=>{const[s,e]=span(j);return Math.max(0,e-s-(+j.pause||0))/60};
+const abs=j=>{const d=Date.parse(j.date+'T00:00:00Z')/60000,[s,e]=span(j);return[d+s,d+e]};
+const dfmt=d=>new Date(d+'T00:00:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+// Tabs
+function tab(n){['plan','bill'].forEach(k=>{$('#'+k).hidden=k!==n;$('#t-'+k).setAttribute('aria-selected',k===n)});if(n==='bill')renderBill()}
+$('#t-plan').onclick=()=>tab('plan');$('#t-bill').onclick=()=>tab('bill');
+
+// Personen
+function renderPeople(){
+  const sel=new Set([...document.querySelectorAll('#f-people input:checked')].map(i=>i.value));
+  $('#f-people').innerHTML=S.people.length?S.people.map(p=>`<label class="chip"><input type="checkbox" value="${esc(p)}" ${sel.has(p)?'checked':''}>${esc(p)}</label>`).join(''):'<span class="empty">Zuerst unten Personen anlegen.</span>';
+  $('#p-list').innerHTML=S.people.map(p=>`<span class="chip">${esc(p)} <button class="x" data-del-p="${esc(p)}" aria-label="${esc(p)} entfernen">✕</button></span>`).join('');
+  const cur=$('#b-person').value;
+  $('#b-person').innerHTML='<option value="">Alle</option>'+S.people.map(p=>`<option ${p===cur?'selected':''}>${esc(p)}</option>`).join('');
+}
+$('#p-add').onclick=()=>{const n=$('#p-name').value.trim();if(!n||S.people.includes(n))return;S.people.push(n);$('#p-name').value='';save();renderPeople()};
+$('#p-name').onkeydown=e=>{if(e.key==='Enter')$('#p-add').click()};
+$('#p-list').onclick=e=>{const p=e.target.dataset.delP;if(!p)return;
+  if(S.jobs.some(j=>j.person===p)&&!confirm(p+' hat eingetragene Einsätze. Person trotzdem aus der Liste entfernen? Die Einsätze bleiben erhalten.'))return;
+  S.people=S.people.filter(x=>x!==p);save();renderPeople()};
+$('#rate').value=S.rate;
+$('#rate').onchange=()=>{S.rate=Math.max(0,+$('#rate').value||0);save()};
+
+// Einsätze
+$('#f-date').value=new Date().toISOString().slice(0,10);
+$('#f-add').onclick=()=>{
+  const m=$('#f-msg');m.textContent='';
+  const f={event:$('#f-event').value.trim(),type:$('#f-type').value,date:$('#f-date').value,start:$('#f-start').value,end:$('#f-end').value,pause:+$('#f-pause').value||0};
+  const ps=[...document.querySelectorAll('#f-people input:checked')].map(i=>i.value);
+  if(!f.event||!f.date||!f.start||!f.end){m.textContent='Bitte Veranstaltung, Datum, Beginn und Ende ausfüllen.';return}
+  if(!ps.length){m.textContent='Bitte mindestens eine Person auswählen.';return}
+  const nj=ps.map(p=>({id:uid(),person:p,rate:S.rate,...f}));
+  const clash=nj.filter(n=>S.jobs.some(o=>{if(o.person!==n.person)return false;const[a,b]=abs(n),[c,d]=abs(o);return a<d&&c<b})).map(n=>n.person);
+  if(clash.length&&!confirm('Zeitüberschneidung bei: '+clash.join(', ')+'. Trotzdem eintragen?'))return;
+  S.jobs.push(...nj);save();renderJobs();
+};
+$('#jobs').onclick=e=>{const id=e.target.dataset.delJ;if(id&&confirm('Einsatz löschen?')){S.jobs=S.jobs.filter(j=>j.id!==id);save();renderJobs()}};
+function renderJobs(){
+  const js=[...S.jobs].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)||a.person.localeCompare(b.person));
+  if(!js.length){$('#jobs').innerHTML='<p class="empty">Noch keine Einsätze eingetragen.</p>';return}
+  let last='',h='<table><thead><tr><th>Veranstaltung</th><th>Art</th><th>Person</th><th>Zeit</th><th class="n">Std.</th><th class="n">Betrag</th><th></th></tr></thead><tbody>';
+  for(const j of js){
+    if(j.date!==last){h+=`<tr class="day"><td colspan="7">${dfmt(j.date)}</td></tr>`;last=j.date}
+    h+=`<tr><td>${esc(j.event)}</td><td>${esc(j.type)}</td><td>${esc(j.person)}</td><td>${j.start}–${j.end}${j.pause?` <span class="mute">(−${j.pause} Min.)</span>`:''}</td><td class="n">${H.format(hours(j))}</td><td class="n">${EUR.format(hours(j)*j.rate)}</td><td><button class="x" data-del-j="${j.id}" aria-label="Einsatz löschen">Löschen</button></td></tr>`;
+  }
+  $('#jobs').innerHTML=h+'</tbody></table>';
+}
+
+// Abrechnung
+$('#b-month').value=new Date().toISOString().slice(0,7);
+$('#b-month').onchange=$('#b-person').onchange=()=>renderBill();
+function billData(){
+  const m=$('#b-month').value,p=$('#b-person').value;
+  return S.jobs.filter(j=>(!m||j.date.startsWith(m))&&(!p||j.person===p))
+    .sort((a,b)=>a.person.localeCompare(b.person)||(a.date+a.start).localeCompare(b.date+b.start));
+}
+function renderBill(){
+  const js=billData();
+  if(!js.length){$('#b-out').innerHTML='<p class="empty">Für diese Auswahl gibt es keine Einsätze.</p>';return}
+  const by={};js.forEach(j=>(by[j.person]=by[j.person]||[]).push(j));
+  let h=`<h2>Abrechnung ${$('#b-month').value||'gesamt'}</h2>`,tH=0,tE=0;
+  for(const p in by){
+    let sh=0,se=0;
+    h+=`<h2 style="margin-top:20px">${esc(p)}</h2><div class="scroll"><table><thead><tr><th>Datum</th><th>Veranstaltung</th><th>Art</th><th>Zeit</th><th class="n">Std.</th><th class="n">Satz</th><th class="n">Betrag</th></tr></thead><tbody>`;
+    for(const j of by[p]){const hh=hours(j),a=hh*j.rate;sh+=hh;se+=a;
+      h+=`<tr><td>${dfmt(j.date)}</td><td>${esc(j.event)}</td><td>${esc(j.type)}</td><td>${j.start}–${j.end}${j.pause?` (−${j.pause} Min.)`:''}</td><td class="n">${H.format(hh)}</td><td class="n">${EUR.format(j.rate)}</td><td class="n">${EUR.format(a)}</td></tr>`}
+    h+=`<tr class="tot"><td colspan="4">Summe ${esc(p)}</td><td class="n">${H.format(sh)}</td><td></td><td class="n">${EUR.format(se)}</td></tr></tbody></table></div>`;
+    tH+=sh;tE+=se;
+  }
+  h+=`<p style="margin-top:24px">Gesamt: ${H.format(tH)} Std.</p><p class="big">${EUR.format(tE)}</p>`;
+  $('#b-out').innerHTML=h;
+}
+$('#b-print').onclick=()=>window.print();
+$('#b-csv').onclick=()=>{
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"',n=v=>String(v.toFixed(2)).replace('.',',');
+  const rows=[['Person','Datum','Veranstaltung','Art','Beginn','Ende','Pause (Min.)','Stunden','Satz (EUR)','Betrag (EUR)']];
+  billData().forEach(j=>rows.push([j.person,j.date,j.event,j.type,j.start,j.end,j.pause,n(hours(j)),n(+j.rate),n(hours(j)*j.rate)]));
+  dl('abrechnung-'+($('#b-month').value||'gesamt')+'.csv','text/csv;charset=utf-8','\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n'));
+};
+
+// Sicherung
+function dl(name,type,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('#d-exp').onclick=()=>dl('einsatzplaner-sicherung.json','application/json',JSON.stringify(S,null,1));
+$('#d-imp').onclick=()=>$('#d-file').click();
+$('#d-file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.jobs)||!Array.isArray(d.people))throw 0;
+    if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?'))return;S=d;save();$('#rate').value=S.rate;renderPeople();renderJobs();renderShifts();renderBill()}catch(x){alert('Die Datei ist keine gültige Sicherung.')}};
+  r.readAsText(f);e.target.value=''};
+
+// Offene Einsätze und Helfer-Link
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
+const okT=t=>/^\d\d:\d\d$/.test(t);
+$('#f-open').onclick=()=>{
+  const m=$('#f-msg');m.textContent='';
+  const f={event:$('#f-event').value.trim(),type:$('#f-type').value,date:$('#f-date').value,start:$('#f-start').value,end:$('#f-end').value};
+  if(!f.event||!f.date||!f.start||!f.end){m.textContent='Bitte Veranstaltung, Datum, Beginn und Ende ausfüllen.';return}
+  S.shifts.push({id:uid(),...f});save();renderShifts();
+};
+function renderShifts(){
+  S.shifts=S.shifts||[];S.avail=S.avail||[];
+  const ss=[...S.shifts].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  $('#s-list').innerHTML=ss.length?ss.map(s=>{
+    const av=S.avail.filter(a=>a.shift===s.id);
+    return `<div class="hc"><strong>${esc(s.event)}</strong> <span class="mute">${esc(s.type)}, ${dfmt(s.date)}, ${esc(s.start)}–${esc(s.end)}</span> <button class="x" data-del-s="${s.id}">Löschen</button>`+
+    (av.length?`<table><tbody>${av.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.from)}–${esc(a.to)}</td><td>${a.done?'<span class="mute">eingeteilt</span>':`<button class="b s" data-plan="${a.id}">Einteilen</button>`}</td><td><button class="x" data-del-a="${a.id}" aria-label="Rückmeldung löschen">✕</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Noch keine Rückmeldungen.</div>')+'</div>'}).join(''):'<p class="empty">Noch keine offenen Einsätze.</p>';
+}
+$('#s-list').onclick=e=>{const d=e.target.dataset;
+  if(d.delS&&confirm('Offenen Einsatz samt Rückmeldungen löschen?')){S.shifts=S.shifts.filter(s=>s.id!==d.delS);S.avail=S.avail.filter(a=>a.shift!==d.delS);save();renderShifts()}
+  if(d.delA){S.avail=S.avail.filter(a=>a.id!==d.delA);save();renderShifts()}
+  if(d.plan){const a=S.avail.find(x=>x.id===d.plan),s=S.shifts.find(x=>x.id===a.shift);
+    const p=prompt('Pause in Minuten für '+a.name,'0');if(p===null)return;
+    const j={id:uid(),person:a.name,rate:S.rate,event:s.event,type:s.type,date:s.date,start:a.from,end:a.to,pause:+p||0};
+    const[x,y]=abs(j);
+    if(S.jobs.some(o=>{if(o.person!==j.person)return false;const[c,d2]=abs(o);return x<d2&&c<y})&&!confirm('Zeitüberschneidung bei '+j.person+'. Trotzdem einteilen?'))return;
+    if(!S.people.includes(a.name))S.people.push(a.name);
+    S.jobs.push(j);a.done=true;save();renderPeople();renderJobs();renderShifts()}};
+$('#s-link').onclick=()=>{
+  const m=$('#s-linkmsg');m.textContent='';
+  if(!S.shifts.length){m.textContent='Lege zuerst mindestens einen offenen Einsatz an.';return}
+  const sh=S.shifts.map(s=>({i:s.id,e:s.event,y:s.type,d:s.date,s:s.start,n:s.end}));
+  $('#s-url').value=location.href.split('#')[0]+'#h='+b64e(sh);$('#s-url-wrap').hidden=false;
+  if(location.protocol==='file:')m.textContent='Du hast die App von der Festplatte geöffnet. Der Link funktioniert erst, wenn die App im Internet liegt (z. B. auf GitHub Pages). Öffne sie dann von dort und erzeuge den Link neu.';
+  else m.textContent='Neue offene Einsätze erscheinen erst, wenn du einen neuen Link erzeugst.';
+};
+$('#s-copy').onclick=()=>{$('#s-url').select();try{navigator.clipboard.writeText($('#s-url').value)}catch(e){}};
+$('#s-imp').onclick=()=>{
+  const t=$('#s-paste').value,m=$('#s-impmsg');
+  try{
+    const k=t.indexOf('EP1:');if(k<0)throw 0;
+    const d=b64d(t.slice(k+4).trim().split(/\s/)[0]),name=String(d.n).trim().slice(0,60);let n=0;
+    if(!name)throw 0;
+    d.i.forEach(r=>{if(!S.shifts.some(s=>s.id===r[0])||!okT(r[1])||!okT(r[2]))return;
+      S.avail=S.avail.filter(a=>!(a.shift===r[0]&&a.name===name));
+      S.avail.push({id:uid(),shift:r[0],name,from:r[1],to:r[2]});n++});
+    save();renderShifts();$('#s-paste').value='';m.textContent=n+' Rückmeldung(en) von '+name+' übernommen.';
+  }catch(x){m.textContent='Der Code ist ungültig. Bitte die komplette Nachricht einfügen.'}
+};
+
+// Helfer-Ansicht
+function initHelper(){
+  let sh;try{sh=b64d(location.hash.slice(3))}catch(e){}
+  document.body.classList.add('helper');$('#plan').hidden=true;$('#helper').hidden=false;
+  if(!Array.isArray(sh)||!sh.length){$('#h-form').innerHTML='<p class="empty">Dieser Link ist ungültig oder unvollständig. Bitte frage nach einem neuen Link.</p>';return}
+  $('#h-list').innerHTML=sh.map((s,k)=>`<div class="hc"><label class="chip"><input type="checkbox" data-k="${k}"><strong>${esc(s.e)}</strong></label><div class="mute">${esc(s.y)}, ${dfmt(s.d)}, gesucht ${esc(s.s)}–${esc(s.n)} Uhr</div><div class="row"><div><label for="hf${k}">Ich kann von</label><input type="time" id="hf${k}" value="${esc(s.s)}"></div><div><label for="ht${k}">bis</label><input type="time" id="ht${k}" value="${esc(s.n)}"></div></div></div>`).join('');
+  $('#h-send').onclick=()=>{
+    const name=$('#h-name').value.trim(),m=$('#h-msg');
+    const items=[...document.querySelectorAll('#h-list input[type=checkbox]:checked')].map(c=>{const k=c.dataset.k;return[sh[k].i,$('#hf'+k).value,$('#ht'+k).value]}).filter(r=>r[1]&&r[2]);
+    if(!name){m.textContent='Bitte gib deinen Namen ein.';return}
+    if(!items.length){m.textContent='Bitte kreuze mindestens einen Einsatz an.';return}
+    m.textContent='';
+    const msg='Meine Verfügbarkeit ('+name+'): EP1:'+b64e({n:name,i:items});
+    $('#h-code').value=msg;$('#h-result').hidden=false;
+    $('#h-wa').href='https://wa.me/?text='+encodeURIComponent(msg);
+    $('#h-mail').href='mailto:?subject='+encodeURIComponent('Meine Verfügbarkeit')+'&body='+encodeURIComponent(msg);
+  };
+  $('#h-copy').onclick=()=>{$('#h-code').select();try{navigator.clipboard.writeText($('#h-code').value)}catch(e){}};
+}
+
+renderPeople();renderJobs();renderShifts();
+if(location.hash.startsWith('#h='))initHelper();
+</script>
+</body>
+</html>
